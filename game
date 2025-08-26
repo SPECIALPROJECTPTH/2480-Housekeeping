@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>酒店用品配對遊戲</title>
+    <style>
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background: linear-gradient(to bottom right, #74ebd5, #ACB6E5);
+            margin: 0;
+            padding: 0;
+        }
+        .game-container {
+            max-width: 1000px;
+            padding: 20px;
+            margin-top: 20px;
+        }
+        h1 {
+            color: #ffffff;
+            text-shadow: 2px 2px #000000;
+            font-size: 48px;
+            margin-bottom: 20px;
+        }
+        .game-board {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+            margin: 20px 0;
+        }
+        .card {
+            width: 160px;
+            height: 220px;
+            perspective: 1000px;
+            cursor: pointer;
+        }
+        .card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            text-align: center;
+            transition: transform 0.6s;
+            transform-style: preserve-3d;
+        }
+        .card.flipped .card-inner {
+            transform: rotateY(180deg);
+        }
+        .card-front, .card-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            border-radius: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 6px 12px rgba(0,0,0,0.2);
+            font-size: 32px;
+            padding: 10px;
+            box-sizing: border-box;
+        }
+        .card-front {
+            background-color: #ffebcd;
+            background-size: cover;
+            background-position: center;
+            color: #ffffff;
+            font-weight: bold;
+            font-size: 48px;
+            text-shadow: 2px 2px #000000;
+        }
+        .card-back {
+            background-color: white;
+            transform: rotateY(180deg);
+            border: 3px solid #8a2be2;
+            color: #8a2be2;
+            flex-direction: column;
+        }
+        .card-back[data-language="mandarin"] {
+            background-color: #f5f5dc;
+        }
+        .language-label {
+            font-size: 20px;
+            margin-bottom: 5px;
+            color: red;
+            text-shadow: 1px 1px #ffffff;
+        }
+        .info-panel {
+            display: flex;
+            justify-content: space-between;
+            width: 100%;
+            margin-bottom: 20px;
+        }
+        .timer, .score {
+            font-size: 28px;
+            padding: 10px 20px;
+            background-color: rgba(255, 255, 255, 0.8);
+            border-radius: 10px;
+            color: #333333;
+            font-weight: bold;
+        }
+        .buttons {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+        }
+        button {
+            padding: 12px 24px;
+            font-size: 22px;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            margin: 10px;
+            transition: background-color 0.3s, transform 0.2s;
+        }
+        button:hover {
+            background-color: #45a049;
+            transform: scale(1.05);
+        }
+        button:disabled {
+            background-color: #cccccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+        #nextButton {
+            background-color: #2196F3;
+        }
+        #nextButton:hover {
+            background-color: #1976D2;
+        }
+        .feedback {
+            font-size: 36px;
+            padding: 20px;
+            margin: 20px;
+            border-radius: 15px;
+            text-align: center;
+            display: none;
+            color: #ffffff;
+            text-shadow: 2px 2px #000000;
+        }
+        .correct {
+            background-color: rgba(76, 175, 80, 0.8);
+        }
+        .wrong {
+            background-color: rgba(244, 67, 54, 0.8);
+        }
+        .final-score {
+            font-size: 28px;
+            padding: 30px;
+            background-color: rgba(76, 175, 80, 0.9);
+            color: white;
+            border-radius: 15px;
+            margin: 20px;
+            display: none;
+            text-align: center;
+            text-shadow: 2px 2px #000000;
+        }
+        .sound-button {
+            background: none;
+            border: none;
+            color: #8a2be2;
+            cursor: pointer;
+            padding: 5px;
+            margin: 5px;
+            font-size: 16px;
+        }
+        .sound-button:hover {
+            color: #4a148c;
+        }
+        .sound-button i {
+            font-size: 28px;
+        }
+    </style>
+    <!-- 引入 Google 字體 -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&display=swap" rel="stylesheet">
+    <!-- 引入 Material Icons -->
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+</head>
+<body>
+    <div class="game-container">
+        <h1>酒店用品配對遊戲</h1>
+        <div class="info-panel">
+            <div class="timer">時間: <span id="time">120</span> 秒</div>
+            <div class="score">分數: <span id="score">0</span></div>
+        </div>
+        <div id="feedback" class="feedback"></div>
+        <div id="finalScore" class="final-score"></div>
+        <div class="game-board" id="gameBoard"></div>
+        <div class="buttons">
+            <button id="memoryBtn" onclick="startMemoryPhase()">記憶文字</button>
+            <button id="startBtn" onclick="startGame()" disabled>開始遊戲</button>
+            <button id="nextButton" onclick="showNextTarget()" style="display: none;">下一題</button>
+        </div>
+    </div>
+
+    <script>
+        const allItems = [
+            { id: 1, cantonese: "藥水膠布", mandarin: "創可貼" },
+            { id: 2, cantonese: "蒸餾水", mandarin: "純淨水" },
+            { id: 3, cantonese: "咕𠱸", mandarin: "抱枕" },
+            { id: 4, cantonese: "廁紙", mandarin: "衛生紙" },
+            { id: 5, cantonese: "旅行喼", mandarin: "旅行箱" },
+            { id: 6, cantonese: "番梘", mandarin: "香皂" },
+            { id: 7, cantonese: "熱水壺", mandarin: "燒水壺" },
+            { id: 8, cantonese: "夾萬", mandarin: "保險箱" }
+        ];
+
+        let items = [];
+        let cards = [];
+        let targetCard = null;
+        let matchedPairs = 0;
+        let score = 0;
+        let timer;
+        let timeLeft = 120;
+        let isGameActive = false;
+        let isMemoryPhase = false;
+
+        // 語音合成設置
+        const synth = window.speechSynthesis;
+        
+        function speakText(text) {
+            // 停止當前播放的語音
+            synth.cancel();
+            
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = 'zh-CN';
+            utterance.rate = 0.8;
+            utterance.pitch = 1;
+            
+            synth.speak(utterance);
+        }
+
+        function createCard(item, isCantonese, number) {
+            const card = document.createElement('div');
+            card.className = 'card';
+            card.dataset.id = item.id;
+            card.dataset.language = isCantonese ? 'cantonese' : 'mandarin';
+            card.dataset.text = isCantonese ? item.cantonese : item.mandarin;
+
+            const cardContent = `
+                <div class="card-inner">
+                    <div class="card-front">${number}</div>
+                    <div class="card-back" data-language="${isCantonese ? 'cantonese' : 'mandarin'}">
+                        <div class="language-label">${isCantonese ? '粵語' : '普通話'}</div>
+                        <div>${isCantonese ? item.cantonese : item.mandarin}</div>
+                        ${!isCantonese ? `
+                            <button class="sound-button" onclick="event.stopPropagation(); speakText('${item.mandarin}')">
+                                <i class="material-icons">volume_up</i>
+                            </button>
+                        ` : ''}
+                    </div>
+                </div>
+            `;
+
+            card.innerHTML = cardContent;
+            card.addEventListener('click', () => handleCardClick(card));
+            return card;
+        }
+
+        function selectRandomItems() {
+            const shuffled = [...allItems].sort(() => 0.5 - Math.random());
+            return shuffled.slice(0, 4);
+        }
+
+        function initializeGame() {
+            const gameBoard = document.getElementById('gameBoard');
+            gameBoard.innerHTML = '';
+            cards = [];
+            items = selectRandomItems();
+            matchedPairs = 0;
+            score = 0;
+            updateScore();
+            hideFeedback();
+            hideNextButton();
+            document.getElementById('finalScore').style.display = 'none';
+
+            let numbers = [1,2,3,4,5,6,7,8];
+            numbers = numbers.sort(() => 0.5 - Math.random());
+
+            let cardNumber = 0;
+
+            items.forEach(item => {
+                cards.push(createCard(item, true, numbers[cardNumber++]));
+                cards.push(createCard(item, false, numbers[cardNumber++]));
+            });
+
+            for (let i = cards.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [cards[i], cards[j]] = [cards[j], cards[i]];
+            }
+
+            cards.forEach(card => gameBoard.appendChild(card));
+            
+            document.getElementById('memoryBtn').disabled = false;
+            document.getElementById('startBtn').disabled = true;
+            document.getElementById('time').textContent = '15';
+        }
+
+        function startMemoryPhase() {
+            isMemoryPhase = true;
+            timeLeft = 15;
+            document.getElementById('memoryBtn').disabled = true;
+            
+            cards.forEach(card => card.classList.add('flipped'));
+
+            clearInterval(timer);
+            timer = setInterval(() => {
+                timeLeft--;
+                document.getElementById('time').textContent = timeLeft;
+                if (timeLeft <= 0) {
+                    clearInterval(timer);
+                    cards.forEach(card => card.classList.remove('flipped'));
+                    document.getElementById('startBtn').disabled = false;
+                    document.getElementById('time').textContent = '120';
+                }
+            }, 1000);
+        }
+
+        function startGame() {
+            isGameActive = true;
+            isMemoryPhase = false;
+            timeLeft = 120;
+            document.getElementById('startBtn').disabled = true;
+            document.getElementById('time').textContent = timeLeft;
+
+            selectNewTarget();
+
+            clearInterval(timer);
+            timer = setInterval(() => {
+                timeLeft--;
+                document.getElementById('time').textContent = timeLeft;
+                if (timeLeft <= 0) {
+                    endGame();
+                }
+            }, 1000);
+        }
+
+        function showFeedback(isCorrect) {
+            const feedback = document.getElementById('feedback');
+            feedback.textContent = isCorrect ? '正確！' : '錯誤！';
+            feedback.className = `feedback ${isCorrect ? 'correct' : 'wrong'}`;
+            feedback.style.display = 'block';
+        }
+
+        function hideFeedback() {
+            document.getElementById('feedback').style.display = 'none';
+        }
+
+        function showNextButton() {
+            document.getElementById('nextButton').style.display = 'block';
+        }
+
+        function hideNextButton() {
+            document.getElementById('nextButton').style.display = 'none';
+        }
+
+        function selectNewTarget() {
+            hideFeedback();
+            hideNextButton();
+            const unmatched = cards.filter(card => !card.classList.contains('matched') && card.dataset.language === 'cantonese');
+            if (unmatched.length >= 1) {
+                const randomCard = unmatched[Math.floor(Math.random() * unmatched.length)];
+                targetCard = randomCard;
+                targetCard.classList.add('flipped');
+                isGameActive = true;
+            } else {
+                endGame();
+            }
+        }
+
+        function showNextTarget() {
+            hideFeedback();
+            hideNextButton();
+            selectNewTarget();
+        }
+
+        function handleCardClick(card) {
+            if (!isGameActive || card === targetCard || card.classList.contains('matched')) return;
+
+            if (card.dataset.language !== 'mandarin') return; // 只能選擇普通話卡片
+
+            isGameActive = false;
+
+            if (card.dataset.id === targetCard.dataset.id) {
+                card.classList.add('matched', 'flipped');
+                targetCard.classList.add('matched');
+                matchedPairs++;
+                score += 10;
+                updateScore();
+                showFeedback(true);
+                
+                if (matchedPairs === 4) {
+                    setTimeout(endGame, 1500);
+                } else {
+                    showNextButton();
+                }
+            } else {
+                showFeedback(false);
+                setTimeout(() => {
+                    hideFeedback();
+                    isGameActive = true;
+                }, 1500);
+            }
+        }
+
+        function updateScore() {
+            document.getElementById('score').textContent = `${score}`;
+        }
+
+        function calculateFinalScore() {
+            const timeBonus = Math.max(0, timeLeft);
+            const finalScore = score + timeBonus;
+            return {
+                baseScore: score,
+                timeBonus: timeBonus,
+                total: finalScore
+            };
+        }
+
+        function endGame() {
+            isGameActive = false;
+            clearInterval(timer);
+            hideNextButton();
+            
+            const finalScores = calculateFinalScore();
+            const finalScoreDiv = document.getElementById('finalScore');
+            finalScoreDiv.innerHTML = `
+                遊戲結束！<br>
+                基本分數：${finalScores.baseScore}<br>
+                時間獎勵：${finalScores.timeBonus}<br>
+                總分：${finalScores.total}
+            `;
+            finalScoreDiv.style.display = 'block';
+            
+            setTimeout(initializeGame, 5000);
+        }
+
+        // 初始化遊戲
+        initializeGame();
+    </script>
+</body>
+</html>
